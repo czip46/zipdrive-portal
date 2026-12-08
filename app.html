@@ -264,6 +264,44 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
 .pastebox p{margin:0 0 8px;font-size:13px;color:var(--muted)}
 .foot{text-align:center;color:#6f6880;font-size:12px;padding:28px 0 8px}
 .foot b{font-family:var(--display);letter-spacing:.08em;color:var(--muted)}
+
+/* Gift cards */
+.gcard{position:relative;aspect-ratio:1.586;border-radius:18px;overflow:hidden;padding:16px 18px;color:#fff;
+  background:radial-gradient(120% 90% at 100% 0%,rgba(138,91,196,.75),transparent 60%),radial-gradient(90% 80% at 0% 100%,rgba(91,45,142,.45),transparent 70%),#0B0A0E;
+  border:1px solid #4b3a63;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);display:flex;flex-direction:column;justify-content:space-between}
+.gcard::after{content:"";position:absolute;inset:-40% -10% auto auto;width:70%;height:180%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%);pointer-events:none}
+.gc-top{display:flex;align-items:center;gap:10px}
+.gc-top img{width:38px;height:38px;border-radius:9px}
+.gc-top b{display:block;font-family:var(--display);letter-spacing:.06em;font-size:17px;line-height:1}
+.gc-top small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#cfc6dd;margin-top:3px}
+.gc-amt{font-family:var(--display);font-weight:800;font-size:clamp(40px,13vw,56px);line-height:1;color:var(--gold-hi);text-shadow:0 2px 14px rgba(201,168,76,.25)}
+.gc-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;font-size:12.5px;color:#e6e0ee}
+.gc-bot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-msg{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:#d6d0de;font-style:italic;min-height:44px}
+.gc-msg:empty::before{content:"Your message appears here.";color:#6f6880}
+.gc-amts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.gc-amts button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:10px 4px;font-weight:800;font-size:16px;min-height:52px}
+.gc-amts button small{display:block;font-weight:600;font-size:10.5px;color:var(--muted);margin-top:2px}
+.gc-amts button[aria-pressed="true"]{background:var(--purple);border-color:var(--purple-hi)}
+.gc-amts button[aria-pressed="true"] small{color:#e6dcf5}
+.gc-covers{margin-top:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.gc-covers div{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;font-size:14px;border-top:1px solid var(--line)}
+.gc-covers div:first-child{border-top:0}
+.gc-covers div span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.gc-covers .tot{background:rgba(201,168,76,.1);font-weight:800;color:var(--gold-hi)}
+.gc-promo{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:center;padding:16px;border-radius:16px;background:linear-gradient(160deg,#21123a,#120b1c);border:1px solid #3b2a52}
+.gc-promo h3{font-size:22px;font-weight:800;line-height:1.08;margin:0 0 6px}
+.gc-promo h3 em{font-style:normal;color:var(--gold-hi)}
+.gc-promo p{margin:0 0 12px;font-size:13.5px;color:#d6d0de}
+.gc-mini{aspect-ratio:1.586;border-radius:10px;background:radial-gradient(120% 90% at 100% 0%,rgba(138,91,196,.8),transparent 60%),#0B0A0E;border:1px solid #4b3a63;display:flex;flex-direction:column;justify-content:space-between;padding:8px 9px;transform:rotate(-6deg);box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.gc-mini img{width:18px;height:18px;border-radius:4px}
+.gc-mini b{font-family:var(--display);font-size:22px;color:var(--gold-hi);line-height:1}
+.gc-deliv{display:grid;gap:8px}
+.gc-deliv label{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14.5px;letter-spacing:0;text-transform:none;color:var(--text);font-weight:600;cursor:pointer;min-height:48px}
+.gc-deliv input{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.gc-deliv label:has(input:checked){border-color:var(--gold);background:rgba(201,168,76,.08)}
+.gc-count{float:right;font-size:11px;color:var(--muted);letter-spacing:0;text-transform:none;font-weight:500}
+.pv-banner{position:sticky;top:0;z-index:20;background:#C9A84C;color:#1a1206;font-weight:800;font-size:13px;text-align:center;padding:7px 12px}
 </style>
 
 <div class="app">
@@ -344,6 +382,14 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
         <div class="chips"><span>Oil change + car wash</span><span>Service center drop-off</span><span>Body shop delivery</span><span>EV charging</span><span>Vehicle relocation</span></div>
         <p>One call. Every car errand. Handled. We pick up from your home or office and bring it back done.</p>
         <button class="btn btn-gold" data-go="quote" data-svc="Car pickup &amp; delivery">Book an errand</button>
+      </div>
+      <div class="gc-promo">
+        <div>
+          <h3>Give the gift of <em>time.</em></h3>
+          <p>ZIPDRIVE gift cards cover oil changes, car washes and every car errand, picked up and returned. Never expires.</p>
+          <button class="btn btn-gold" data-go="gift">Send a gift card</button>
+        </div>
+        <div class="gc-mini" aria-hidden="true"><img class="gc-logo" alt=""><b>$170</b></div>
       </div>
     </div>
     <div class="section">
@@ -465,6 +511,22 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
         <button class="btn btn-gold" data-go="quote" data-svc="Sold vehicle delivery">Request a delivery</button>
       </div>
     </article>
+
+    <article class="svc" id="svc-gift">
+      <button class="svc-head" aria-expanded="false">
+        <span class="svc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13"/><path d="M12 8c-2-4-6-4-6-1.5S9 8 12 8zM12 8c2-4 6-4 6-1.5S15 8 12 8z"/></svg></span>
+        <span class="svc-title"><h3>Gift Cards</h3><p>Give someone their time back.</p><span class="price">$25 to $500</span></span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="svc-body" hidden>
+        <ul>
+          <li>Good toward any ZIPDRIVE service · never expires, no fees</li>
+          <li>Sent by email or text, or to you to give in person</li>
+          <li>A $170 card covers a full oil change concierge visit</li>
+        </ul>
+        <button class="btn btn-gold" data-go="gift">Send a gift card</button>
+      </div>
+    </article>
     <p class="note">ZIPDRIVE serves moves within Ohio. Interstate requests are referred to partner carriers.</p>
   </section>
 
@@ -558,6 +620,87 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
     </div>
   </section>
 
+
+  <!-- GIFT CARDS -->
+  <section class="screen" id="gift" data-tab="gift" hidden>
+    <span class="eyebrow">Gift cards</span>
+    <h2 class="h2">Give the gift of time</h2>
+    <p class="lede">A ZIPDRIVE gift card covers the car errands nobody has time for. Pick an amount, add a note and we'll send it.</p>
+
+    <div class="gcard" id="gcCard" aria-label="Gift card preview">
+      <div class="gc-top"><img class="gc-logo" alt=""><div><b>ZIPDRIVE</b><small>Concierge gift card</small></div></div>
+      <div class="gc-amt" id="gcAmt">$170</div>
+      <div class="gc-bot"><span id="gcTo">For: someone who deserves a break</span><span id="gcFrom">From: you</span></div>
+    </div>
+    <div class="gc-msg" id="gcMsgOut"></div>
+
+    <form id="gform" novalidate>
+      <span class="sub-h">Amount</span>
+      <div class="gc-amts" id="gcAmts" role="group" aria-label="Gift card amount">
+        <button type="button" data-amt="50" aria-pressed="false">$50</button>
+        <button type="button" data-amt="100" aria-pressed="false">$100</button>
+        <button type="button" data-amt="170" aria-pressed="true">$170<small>Oil change visit</small></button>
+        <button type="button" data-amt="other" aria-pressed="false">Other</button>
+      </div>
+      <div class="field" id="gcOtherWrap" hidden style="margin-top:10px"><label for="gcOther">Other amount ($25 to $500)</label><input id="gcOther" type="number" inputmode="numeric" min="25" max="500" step="5" placeholder="Example: 75"></div>
+
+      <div class="gc-covers" aria-label="What a $170 card covers">
+        <div><span>Express synthetic oil change</span><span>$89.99</span></div>
+        <div><span>Car wash</span><span>$15.00</span></div>
+        <div><span>Concierge pickup &amp; return</span><span>$50.00</span></div>
+        <div><span>7% county &amp; state tax</span><span>$10.85</span></div>
+        <div class="tot"><span>Oil change concierge visit</span><span>$165.84</span></div>
+      </div>
+      <p class="note">Estimated costs. EV charging runs about $10 to $30 per visit.</p>
+
+      <span class="sub-h">Who's it for?</span>
+      <div class="field"><label for="gcToName">Recipient's name <span class="req">*</span></label><input id="gcToName" placeholder="Example: Mom" autocomplete="off"></div>
+      <div class="field">
+        <label>How should it be delivered?</label>
+        <div class="gc-deliv">
+          <label><input type="radio" name="gcDeliv" value="email" checked> Email it to them</label>
+          <label><input type="radio" name="gcDeliv" value="text"> Text it to them</label>
+          <label><input type="radio" name="gcDeliv" value="me"> Send it to me to give in person</label>
+        </div>
+      </div>
+      <div class="field" id="gcToContactWrap"><label for="gcToContact" id="gcToContactLbl">Recipient's email <span class="req">*</span></label><input id="gcToContact" type="email" placeholder="Example: name@email.com" autocomplete="off"></div>
+      <div class="two">
+        <div class="field"><label for="gcWhen">Send on</label><input id="gcWhen" type="date"></div>
+        <div class="field"><label for="gcFromName">From (on the card)</label><input id="gcFromName" placeholder="Example: The Smiths" autocomplete="off"></div>
+      </div>
+      <div class="field"><label for="gcMsg">Message <span class="gc-count" id="gcCount">0 / 150</span></label><textarea id="gcMsg" rows="3" maxlength="150" placeholder="Example: Happy birthday! Let someone else run the errands this time."></textarea></div>
+
+      <span class="sub-h">Your info</span>
+      <div class="two">
+        <div class="field"><label for="gcBuyer">Your name <span class="req">*</span></label><input id="gcBuyer" placeholder="Your name" autocomplete="name"></div>
+        <div class="field"><label for="gcBuyerPh">Phone <span class="req">*</span></label><input id="gcBuyerPh" type="tel" placeholder="Your phone" autocomplete="tel"></div>
+      </div>
+      <div class="field"><label for="gcBuyerEm">Email</label><input id="gcBuyerEm" type="email" placeholder="Optional: for your receipt" autocomplete="email"></div>
+      <div class="hp" aria-hidden="true"><label for="gchp">Leave blank</label><input id="gchp" tabindex="-1" autocomplete="off"></div>
+
+      <button class="btn btn-gold btn-block" type="submit" id="gcSend">Request gift card · $170</button>
+      <p class="note">After you send the request, pay with Venmo (@zipdriveservices) or by card through the QuickBooks payment link we text you. The gift card goes out as soon as it's paid.</p>
+      <p class="note" style="color:var(--gold-hi);font-weight:600;margin-top:4px">No expiration date. No fees. Good toward any ZIPDRIVE service.</p>
+    </form>
+
+    <div class="out" id="gcOut" hidden>
+      <span class="eyebrow" id="gcOutEyebrow">Request sent</span>
+      <h3 id="gcOutTitle">Got it. We'll text you a payment link.</h3>
+      <p class="lead" id="gcOutLead"></p>
+      <div id="gcPay" style="margin:0 0 14px">
+        <a class="btn btn-gold btn-block" id="gcVenmo" href="https://www.venmo.com/u/zipdriveservices" target="_blank" rel="noopener">Pay now with Venmo · <span id="gcPayAmt">$170</span></a>
+        <p class="note" style="margin-top:8px">Venmo: <b style="color:var(--text)">@zipdriveservices</b>. Put <b style="color:var(--text)" id="gcPayNote">Gift card for …</b> in the note. Prefer a card or bank payment? We'll text you a QuickBooks payment link instead.</p>
+      </div>
+      <pre id="gcOutText"></pre>
+      <div class="contact" id="gcAlt" hidden>
+        <a class="cbtn" id="gcSms" href="sms:+18559476446"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 5h16v11H8l-4 4z"/></svg><span><b>Text 855-947-6446</b><small>Opens Messages with your request filled in</small></span></a>
+        <a class="cbtn" href="tel:+18559476446"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><span><b>Call 855-ZIP-OHIO</b><small>Mon–Fri 8–6 · Sat 9–noon</small></span></a>
+      </div>
+      <button class="btn btn-ghost btn-block" type="button" id="gcNew" style="margin-top:14px">Send another gift card</button>
+    </div>
+    <div class="foot"><b>ZIPDRIVE SERVICES, LLC</b><br>Powell, Ohio · zipdriveservices.com</div>
+  </section>
+
   <!-- ABOUT -->
   <section class="screen" id="about" data-tab="about" hidden>
     <span class="eyebrow">About ZIPDRIVE</span>
@@ -648,7 +791,7 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
     if (t.dataset.open) { const card = $('#svc-' + t.dataset.open); toggle(card, true); setTimeout(()=>card.scrollIntoView({block:'start',behavior:'smooth'}),40); }
   });
   const initial = location.hash.replace('#','');
-  go(['home','services','quote','about'].includes(initial) ? initial : 'home');
+  go(['home','services','quote','about','gift'].includes(initial) ? initial : 'home');
 
   // Toast + copy
   let tt; function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('show'),2500); }
@@ -864,6 +1007,97 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
   function selectText(el){ const r=document.createRange(); r.selectNodeContents(el); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
 
 
+
+  // ── Gift cards ──
+  (function(){
+    const logo = document.querySelector('.top img'); if (logo) $$('.gc-logo').forEach(i => i.src = logo.src);
+    let amt = 170;
+    const money = n => '$' + n.toLocaleString('en-US');
+    const otherOk = () => { const n = parseInt($('#gcOther').value, 10); return n >= 25 && n <= 500 ? n : 0; };
+    function render(){
+      const shown = amt === 'other' ? otherOk() : amt;
+      $('#gcAmt').textContent = shown ? money(shown) : '$—';
+      $('#gcSend').textContent = 'Request gift card' + (shown ? ' · ' + money(shown) : '');
+      const to = $('#gcToName').value.trim(), fr = $('#gcFromName').value.trim() || $('#gcBuyer').value.trim();
+      $('#gcTo').textContent = 'For: ' + (to || 'someone who deserves a break');
+      $('#gcFrom').textContent = 'From: ' + (fr || 'you');
+      $('#gcMsgOut').textContent = $('#gcMsg').value.trim();
+      $('#gcCount').textContent = $('#gcMsg').value.length + ' / 150';
+    }
+    $$('#gcAmts button').forEach(b => b.addEventListener('click', () => {
+      $$('#gcAmts button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      amt = b.dataset.amt === 'other' ? 'other' : +b.dataset.amt;
+      $('#gcOtherWrap').hidden = amt !== 'other'; if (amt === 'other') $('#gcOther').focus();
+      render();
+    }));
+    ['gcOther','gcToName','gcFromName','gcBuyer','gcMsg'].forEach(id => $('#'+id).addEventListener('input', render));
+    function delivery(){ return (document.querySelector('input[name="gcDeliv"]:checked') || {}).value; }
+    function syncDeliv(){
+      const d = delivery(), w = $('#gcToContactWrap'), i = $('#gcToContact');
+      w.hidden = d === 'me';
+      if (d === 'email'){ $('#gcToContactLbl').innerHTML = 'Recipient\'s email <span class="req">*</span>'; i.type = 'email'; i.placeholder = 'Example: name@email.com'; }
+      if (d === 'text'){ $('#gcToContactLbl').innerHTML = 'Recipient\'s mobile number <span class="req">*</span>'; i.type = 'tel'; i.placeholder = 'Example: (614) 555-0100'; }
+    }
+    $$('input[name="gcDeliv"]').forEach(r => r.addEventListener('change', syncDeliv));
+    // default send date: today
+    const t = new Date(); $('#gcWhen').value = t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0');
+    render(); syncDeliv();
+
+    $('#gform').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = id => $('#'+id).value.trim();
+      const a = amt === 'other' ? otherOk() : amt;
+      if (!a){ toast('Choose an amount from $25 to $500'); $('#gcOther').focus(); return; }
+      if (!v('gcToName')){ toast('Add the recipient\'s name'); $('#gcToName').focus(); return; }
+      const d = delivery();
+      if (d === 'email' && !/^\S+@\S+\.\S+$/.test(v('gcToContact'))){ toast('Add the recipient\'s email'); $('#gcToContact').focus(); return; }
+      if (d === 'text' && v('gcToContact').replace(/\D/g,'').length < 10){ toast('Add the recipient\'s mobile number'); $('#gcToContact').focus(); return; }
+      if (!v('gcBuyer')){ toast('Add your name'); $('#gcBuyer').focus(); return; }
+      if (v('gcBuyerPh').replace(/\D/g,'').length < 10){ toast('Add your phone so we can send the payment link'); $('#gcBuyerPh').focus(); return; }
+      if (v('gcBuyerEm') && !/^\S+@\S+\.\S+$/.test(v('gcBuyerEm'))){ toast('Check your email address'); $('#gcBuyerEm').focus(); return; }
+      if (v('gchp')) return;
+      const when = v('gcWhen') ? new Date(v('gcWhen') + 'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}) : 'Right away';
+      const how = d === 'email' ? 'Email to ' + v('gcToContact') : d === 'text' ? 'Text to ' + v('gcToContact') : 'Send to buyer to give in person';
+      const lines = ['ZIPDRIVE gift card request', 'Amount: ' + money(a), 'For: ' + v('gcToName'), 'Delivery: ' + how, 'Send on: ' + when,
+        v('gcFromName') ? 'From (on card): ' + v('gcFromName') : null, v('gcMsg') ? 'Message: ' + v('gcMsg') : null,
+        'Buyer: ' + v('gcBuyer'), 'Buyer phone: ' + v('gcBuyerPh'), v('gcBuyerEm') ? 'Buyer email: ' + v('gcBuyerEm') : null].filter(Boolean).join('\n');
+      $('#gcOutText').textContent = lines;
+      $('#gcPayAmt').textContent = money(a);
+      $('#gcPayNote').textContent = 'Gift card for ' + v('gcToName') + ' from ' + v('gcBuyer');
+      $('#gcSms').href = 'sms:+18559476446?&body=' + encodeURIComponent(lines);
+      const btn = $('#gcSend'); btn.disabled = true; btn.textContent = 'Sending…';
+      let ok = false;
+      try {
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
+        const body = {_subject: 'Gift card request: ' + money(a) + ' for ' + v('gcToName') + ' from ' + v('gcBuyer'), _template:'box', _captcha:'false', Request: lines};
+        if (v('gcBuyerEm')) body._replyto = v('gcBuyerEm');
+        const r = await fetch(FORM_URL, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify(body), signal: ctl.signal});
+        clearTimeout(tm);
+        const j = await r.json().catch(() => ({}));
+        const msg = String(j.message || '').toLowerCase();
+        ok = r.ok && !(String(j.success) === 'false' && /activat|not.*(active|verified)/.test(msg));
+      } catch (err) { ok = false; }
+      btn.disabled = false; render();
+      $('#gcOut').classList.toggle('ok', ok);
+      $('#gcAlt').hidden = ok;
+      if (ok){
+        $('#gcOutEyebrow').textContent = 'Request sent';
+        $('#gcOutTitle').textContent = 'Got it. One last step: payment.';
+        $('#gcOutLead').textContent = 'Pay with Venmo now, or watch for our QuickBooks payment link by text. Once it\'s paid, the ' + money(a) + ' gift card for ' + v('gcToName') + ' goes out ' + (d === 'me' ? 'to you.' : 'on ' + when + '.');
+      } else {
+        $('#gcOutEyebrow').textContent = 'Almost done';
+        $('#gcOutTitle').textContent = 'Please send it by text';
+        $('#gcOutLead').textContent = 'We couldn\'t confirm your request reached us. Tap Text below and hit Send, or call us.';
+      }
+      $('#gform').hidden = ok;
+      $('#gcOut').hidden = false;
+      $('#gcOut').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    $('#gcNew').addEventListener('click', () => {
+      ['gcToName','gcToContact','gcFromName','gcMsg','gcOther'].forEach(id => $('#'+id).value = '');
+      $('#gform').hidden = false; $('#gcOut').hidden = true; render(); window.scrollTo(0,0);
+    });
+  })();
 })();
 </script>
 </body></html>
