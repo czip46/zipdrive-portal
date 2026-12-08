@@ -33,10 +33,10 @@
     return refreshing;
   }
 
-  // Add the signed-in user's token to Supabase database calls
+  // Add the signed-in user's token to Supabase database and file-storage calls
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : input.url;
-    if (url.startsWith(URL_ + '/rest/') && session) {
+    if ((url.startsWith(URL_ + '/rest/') || url.startsWith(URL_ + '/storage/')) && session) {
       const tok = await freshToken();
       if (tok) {
         init = Object.assign({}, init);

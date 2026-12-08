@@ -481,6 +481,7 @@ async function loadAllJobs() {
         </div>
         <div class="job-route">📍 ${job.origin || '—'} → ${job.destination || '—'}</div>
         <div class="job-meta">Driver: ${job.driver_name || 'Unassigned'} · ${timeAgo(job.updated_at)}</div>
+        ${job.vcr ? `<div class="job-actions"><a class="job-btn job-btn-ghost" style="text-decoration:none;text-align:center" href="vcr-report.html?job=${encodeURIComponent(job.job_id)}">📄 View condition report</a></div>` : ''}
       </div>`;
   }).join('');
 }
@@ -625,6 +626,7 @@ async function initDriverHome() {
       ${j.client_name || j.vehicle ? `<div class="job-meta" style="color:var(--fg)">${[j.client_name, j.vehicle].filter(Boolean).join(' · ')}</div>` : ''}
       <div class="job-route">📍 ${j.origin || '—'} → ${j.destination || '—'}</div>
       ${j.status !== 'completed' ? `<div class="job-actions"><a class="job-btn job-btn-gold" style="text-decoration:none;text-align:center" href="${link}">${j.status === 'active' ? 'Open tracking' : 'Open move'}</a></div>` : `<div class="job-meta">${j.delivered_at ? 'Delivered ' + new Date(j.delivered_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</div>`}
+      ${j.vcr ? `<div class="job-actions"><a class="job-btn job-btn-ghost" style="text-decoration:none;text-align:center" href="vcr-report.html?job=${encodeURIComponent(j.job_id)}">📄 View condition report</a></div>` : ''}
     </div>`;
   };
   app.innerHTML = renderTopbar('MoveTrack', 'My moves · ' + driverName) + `

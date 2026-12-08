@@ -578,6 +578,7 @@ canvas#sigPad {
   <div class="complete-title">Report Complete</div>
   <div class="complete-sub" id="completeVehicle"></div>
   <div class="complete-id" id="completeId"></div>
+  <div id="filesSaved" style="display:none;font-size:12.5px;color:#E8E3F0;margin:6px 0 14px;line-height:1.5;text-align:center"></div>
 
   <!-- Send options -->
   <div style="width:100%;max-width:360px;margin-bottom:20px;">
@@ -700,6 +701,39 @@ async function zdSaveReport(){
     }
     return {ok: true, job_id: zdMove.job_id};
   } catch (e) { return {ok: false, error: e.message}; }
+}
+// ── SAVE PHOTOS + SIGNATURE (Supabase Storage, private bucket "vcr") ───────
+var ZD_STORE = 'https://gmpzlpgxjwboezvubaka.supabase.co/storage/v1/object/vcr/';
+function zdShrink(src, maxSide, q){ return new Promise(function(res){ var im = new Image(); im.onload = function(){
+    var k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(function(b){ res(b); }, 'image/jpeg', q); };
+  im.onerror = function(){ res(null); }; im.src = src; }); }
+function zdSigBlank(){ var c = document.getElementById('sigPad'); if (!c.width || !c.height) return true;
+  var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (var i = 3; i < d.length; i += 4) if (d[i]) return false; return true; }
+async function zdUpload(path, blob, type){
+  var r = await fetch(ZD_STORE + path, {method:'POST', headers:{'apikey': ZD_HDR.apikey, 'Content-Type': type, 'x-upsert':'true', 'cache-control':'3600'}, body: blob});
+  if (!r.ok) { var j = await r.json().catch(function(){ return {}; }); throw new Error(j.message || j.error || ('Error ' + r.status)); }
+}
+// Upload the 6 photos and the signature for this move, then record their paths on the report
+async function zdSaveFiles(jobId, onStep){
+  var labels = ['Front Left','Front Right','Rear Left','Rear Right','Interior','Odometer'], stamp = Date.now(), photos = [], failed = 0, sig = null;
+  for (var i = 0; i < labels.length; i++) {
+    var img = document.querySelector('#photo_' + i + ' img'); if (!img || !img.src) continue;
+    onStep && onStep('Saving photo ' + (photos.length + failed + 1) + '…');
+    try { var b = await zdShrink(img.src, 1600, 0.82); if (!b) throw new Error('unreadable');
+      var path = jobId + '/' + stamp + '_' + labels[i].toLowerCase().replace(/\s/g,'-') + '.jpg';
+      await zdUpload(path, b, 'image/jpeg'); photos.push({label: labels[i], path: path});
+    } catch (e) { failed++; }
+  }
+  if (!zdSigBlank()) { onStep && onStep('Saving signature…');
+    try { var sb = await new Promise(function(r){ document.getElementById('sigPad').toBlob(r, 'image/png'); });
+      sig = jobId + '/' + stamp + '_signature.png'; await zdUpload(sig, sb, 'image/png'); } catch (e) { sig = null; failed++; } }
+  if (photos.length || sig) {
+    var vcr = Object.assign(zdVcrData(), {photos: photos, signature: sig, driver: zdDriver() ? zdDriver().name : null});
+    await fetch(ZD_API + '?job_id=eq.' + encodeURIComponent(jobId), {method:'PATCH', headers: ZD_HDR, body: JSON.stringify({vcr: vcr})});
+  }
+  return {photos: photos.length, sig: !!sig, failed: failed};
 }
 (async function(){
   zdMe = await ZDAuth.require();
@@ -867,7 +901,8 @@ async function submitReport() {
   if (!make || !model) { alert('Please enter vehicle make and model.'); return; }
 
   var saveBtn = document.querySelector('.btn-submit'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-  var saved = await zdSaveReport();
+  var saved = await zdSaveReport(), files = null;
+  if (saved.ok) { try { files = await zdSaveFiles(saved.job_id, function(t){ if (saveBtn) saveBtn.textContent = t; }); } catch (e) { files = {photos:0, sig:false, failed:1}; } }
   if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Submit Report ✓'; }
   if (!saved.ok && !confirm('Could not save to MoveTrack (' + saved.error + ').\n\nContinue and send the report anyway?')) return;
 
@@ -923,6 +958,13 @@ async function submitReport() {
   var sc = document.getElementById('completeScreen');
   document.getElementById('completeVehicle').textContent = year + ' ' + make + ' ' + model + ' — ' + client;
   document.getElementById('completeId').textContent = saved.ok ? ('Move ' + saved.job_id + ' saved · marked delivered in MoveTrack') : ('Report ' + genReportId() + ' (not saved to MoveTrack)');
+  var fs = document.getElementById('filesSaved');
+  if (saved.ok && files) {
+    fs.innerHTML = (files.failed ? '⚠️ ' : '✅ ') + files.photos + ' photo' + (files.photos === 1 ? '' : 's') + (files.sig ? ' + signature' : '') + ' saved'
+      + (files.failed ? ' · ' + files.failed + ' could not be saved (keep the copies on this phone)' : '')
+      + ' · <a href="vcr-report.html?job=' + encodeURIComponent(saved.job_id) + '" style="color:#C9A84C;font-weight:700">View saved report</a>';
+    fs.style.display = 'block';
+  } else fs.style.display = 'none';
   sc.classList.add('show');
 }
 

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ZIPDRIVE | Condition Reports</title>
+<link rel="icon" href="zipdrive-mark.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one phone-width column. List of saved reports (search) or a single printable report. Dark brand on screen, white on paper. */
+:root{--bg:#0B0A0E;--panel:#16131C;--line:#2E2739;--fg:#F4F2F7;--muted:#A49DB0;--gold:#C9A84C;--purple:#5B2D8E;--bad:#ff8a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;align-items:center;gap:10px 12px;margin-bottom:16px;flex-wrap:wrap}
+header img{width:44px;height:44px;border-radius:10px}
+header h1{font-size:19px;margin:0;line-height:1.15}
+header small{display:block;color:var(--muted);font-size:12.5px;font-weight:500}
+header .sp{flex:1}
+.btn{white-space:nowrap;display:inline-block;padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1a1206}
+input[type=search]{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:16px;margin-bottom:12px}
+.row{display:block;padding:13px 15px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none;margin-bottom:8px}
+.row:hover{border-color:var(--gold)}
+.row b{font-size:14px} .row .m{color:var(--muted);font-size:13px}
+.id{font-family:ui-monospace,Menlo,monospace;color:var(--gold);font-size:12.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:14px}
+dt{color:var(--muted)} dd{margin:0;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top} td:first-child{width:42%;color:var(--muted)}
+.st{font-weight:700;color:var(--bad)}
+.ok{color:#5FC28A;font-size:13.5px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photos figure{margin:0}
+.photos a{display:block;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:3px}
+.sig{background:#fff;border-radius:10px;padding:8px;max-width:340px}
+.sig img{width:100%;display:block}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.err{color:var(--bad)}
+@media (max-width:480px){.photos{grid-template-columns:repeat(2,1fr)}}
+@media print{
+  body{background:#fff;color:#000;font-size:12px}
+  .noprint{display:none!important}
+  .card{background:#fff;border:1px solid #ccc;break-inside:avoid}
+  .card h2{color:#5B2D8E} dt,td:first-child,.photos figcaption,header small{color:#555} td{border-color:#ddd}
+  .photos{grid-template-columns:repeat(3,1fr)} .photos a{aspect-ratio:4/3}
+  .id{color:#5B2D8E}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty">Loading…</div></div>
+<script src="zd-auth.js"></script>
+<script>
+const SB = 'https://gmpzlpgxjwboezvubaka.supabase.co', KEY = 'sb_publishable_AouNjb7B75WhEQD21HwQig_CfwTWJoQ';
+const H = {apikey: KEY, 'Content-Type': 'application/json'};
+const app = document.getElementById('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when = t => t ? new Date(t).toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'}) : '—';
+const head = (title, sub, right) => `<header><img src="zipdrive-mark.png" alt=""><div><h1>${title}</h1><small>${sub}</small></div><div class="sp"></div>${right || ''}</header>`;
+
+async function signed(paths){
+  if (!paths.length) return {};
+  const r = await fetch(`${SB}/storage/v1/object/sign/vcr`, {method:'POST', headers:H, body: JSON.stringify({expiresIn: 3600, paths})});
+  const j = r.ok ? await r.json() : [];
+  const out = {}; (j || []).forEach(x => { if (x.signedURL) out[x.path] = SB + '/storage/v1' + x.signedURL; }); return out;
+}
+
+async function list(me){
+  const r = await fetch(`${SB}/rest/v1/move_locations?select=job_id,client_name,vehicle,driver_name,origin,destination,delivered_at,vcr_submitted_at,vcr&vcr=not.is.null&order=vcr_submitted_at.desc.nullslast&limit=500`, {headers:H});
+  const rows = r.ok ? await r.json() : null;
+  app.innerHTML = head('Condition reports', me.profile.role === 'admin' ? 'All saved VCRs' : 'Your saved VCRs',
+      `<a class="btn noprint" href="movetrack-live.html?role=${me.profile.role === 'admin' ? 'dispatcher' : 'driver'}">MoveTrack</a>`)
+    + `<input type="search" id="q" placeholder="Search client, vehicle, VIN, plate or move ID" class="noprint"><div id="rows"></div>`;
+  const draw = () => {
+    const q = document.getElementById('q').value.toLowerCase().trim();
+    const hit = (rows || []).filter(x => !q || [x.job_id, x.client_name, x.vehicle, x.driver_name, x.origin, x.destination, x.vcr && x.vcr.vin, JSON.stringify(x.vcr || {})].join(' ').toLowerCase().includes(q));
+    document.getElementById('rows').innerHTML = rows === null ? '<div class="empty err">Could not load reports. Sign in again or check your connection.</div>'
+      : !hit.length ? `<div class="empty">${q ? 'No reports match.' : 'No saved condition reports yet.'}</div>`
+      : hit.map(x => `<a class="row" href="?job=${encodeURIComponent(x.job_id)}"><span class="id">${esc(x.job_id)}</span><br><b>${esc(x.client_name || 'No client')}${x.vehicle ? ' · ' + esc(x.vehicle) : ''}</b><br>
+          <span class="m">${esc(when(x.vcr_submitted_at || x.delivered_at))} · ${esc(x.driver_name || '')} · ${(x.vcr && x.vcr.photos ? x.vcr.photos.length : 0)} photos${x.vcr && x.vcr.signature ? ' · signed' : ''}</span></a>`).join('');
+  };
+  document.getElementById('q').addEventListener('input', draw); draw();
+}
+
+async function one(me, job){
+  const r = await fetch(`${SB}/rest/v1/move_locations?select=*&job_id=eq.${encodeURIComponent(job)}`, {headers:H});
+  const m = r.ok ? (await r.json())[0] : null;
+  const back = `<a class="btn noprint" href="vcr-report.html">All reports</a>`;
+  if (!m) { app.innerHTML = head('Condition report', esc(job), back) + '<div class="empty">This report wasn’t found, or your login can’t see it.</div>'; return; }
+  const v = m.vcr || {}, photos = v.photos || [];
+  const urls = await signed(photos.map(p => p.path).concat(v.signature ? [v.signature] : []));
+  const issues = (v.exterior || []).map(x => ['Exterior · ' + x.item, x]).concat((v.interior || []).map(x => ['Interior · ' + x.item, x]));
+  const miles = m.mileage_in && m.mileage_out ? (m.mileage_out - m.mileage_in) + ' mi' : '';
+  app.innerHTML = head('Vehicle Condition Report', `<span class="id">${esc(m.job_id)}</span> · ${esc(when(m.vcr_submitted_at || m.delivered_at))}`,
+      `<button class="btn gold noprint" onclick="print()">Print / PDF</button> ${back}`)
+  + `<div class="card"><h2>Move</h2><dl>
+      <dt>Client</dt><dd>${esc(m.client_name || '—')}${m.client_phone ? ' · ' + esc(m.client_phone) : ''}</dd>
+      <dt>Service</dt><dd>${esc(m.service || '—')}</dd>
+      <dt>Pickup</dt><dd>${esc(m.origin || '—')}</dd><dt>Delivery</dt><dd>${esc(m.destination || '—')}</dd>
+      <dt>Picked up</dt><dd>${esc(m.picked_up_at ? when(m.picked_up_at) : (v.pickup_time || '—'))}</dd>
+      <dt>Delivered</dt><dd>${esc(m.delivered_at ? when(m.delivered_at) : (v.return_time || '—'))}</dd>
+      <dt>Driver</dt><dd>${esc(m.driver_name || v.driver || '—')}</dd></dl></div>
+  <div class="card"><h2>Vehicle</h2><dl>
+      <dt>Vehicle</dt><dd>${esc(m.vehicle || '—')}</dd><dt>VIN</dt><dd>${esc(m.vin || '—')}</dd><dt>Plate</dt><dd>${esc(m.plate || '—')}</dd>
+      <dt>Mileage</dt><dd>${esc(m.mileage_in ?? '—')} → ${esc(m.mileage_out ?? '—')}${miles ? ' (' + miles + ')' : ''}</dd>
+      <dt>Fuel / charge</dt><dd>${esc(v.fuel_in || '—')} → ${esc(v.fuel_out || '—')}</dd>
+      <dt>Warning lights</dt><dd>${esc(v.warning_lights || 'None noted')}</dd></dl></div>
+  <div class="card"><h2>Condition</h2>${issues.length
+      ? '<table>' + issues.map(([n, x]) => `<tr><td>${esc(n)}</td><td><span class="st">${esc(x.status)}</span>${x.note ? ' · ' + esc(x.note) : ''}</td></tr>`).join('') + '</table><p class="ok" style="margin:10px 0 0">All other items OK.</p>'
+      : '<p class="ok" style="margin:0">✓ No damage or issues noted.</p>'}
+    ${v.notes ? `<p style="margin:12px 0 0"><b>Driver notes:</b> ${esc(v.notes)}</p>` : ''}</div>
+  <div class="card"><h2>Photos</h2>${photos.length
+      ? '<div class="photos">' + photos.map(p => urls[p.path] ? `<figure><a href="${urls[p.path]}" target="_blank" rel="noopener"><img src="${urls[p.path]}" alt="${esc(p.label)}"></a><figcaption>${esc(p.label)}</figcaption></figure>` : `<figure><div class="empty" style="padding:20px 4px">Unavailable</div><figcaption>${esc(p.label)}</figcaption></figure>`).join('') + '</div><p class="m noprint" style="color:var(--muted);font-size:12.5px;margin:8px 0 0">Tap a photo to open it full size.</p>'
+      : '<p style="margin:0;color:var(--muted)">No photos were saved with this report.</p>'}</div>
+  <div class="card"><h2>Driver signature</h2>${v.signature && urls[v.signature] ? `<div class="sig"><img src="${urls[v.signature]}" alt="Driver signature"></div>` : '<p style="margin:0;color:var(--muted)">Not signed.</p>'}</div>
+  <p style="color:var(--muted);font-size:12px;text-align:center">ZIPDRIVE Services, LLC · Powell, Ohio · 855-ZIP-OHIO · zipdriveservices.com</p>`;
+}
+
+(async () => {
+  const me = await ZDAuth.require();
+  const job = new URLSearchParams(location.search).get('job');
+  job ? one(me, job) : list(me);
+})();
+</script>
+</body>
+</html>
