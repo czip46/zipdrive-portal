@@ -948,7 +948,7 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
       if (err && err.name === 'AbortError') return {ok:false, diag:'Timed out after 25 s'};
       try {
         await fetch(FORM_URL.replace('/ajax/','/'), {method:'POST', mode:'no-cors', body: fd});
-        return {ok:true, blind:true, diag:'sent without confirmation (' + ((err && err.message) || err) + ')'};
+        return {ok:false, blind:true, diag:'v3 · backup send, unconfirmed (' + ((err && err.message) || err) + ')'};
       } catch (e2) { return {ok:false, diag:'v3 · both sends failed: ' + ((err && err.message) || err) + ' / ' + ((e2 && e2.message) || e2)}; }
     } finally { clearTimeout(tm); }
   }
