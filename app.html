@@ -929,27 +929,22 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
   $('#clearYes').addEventListener('click', clearForm);
   $('#newReq').addEventListener('click', clearForm);
 
-  // Requests are delivered by FormSubmit (formsubmit.co) to Curt's inbox. First-ever submission
-  // triggers a one-time activation email to that address; until activated, the fallback buttons show.
-  const FORM_URL = 'https://formsubmit.co/ajax/czipfel@zipdriveservices.com';
-  // Send as a plain form post (no JSON) so the browser doesn't run a CORS pre-check that FormSubmit
-  // sometimes fails ("Load failed" on iPhone). If the reply can't be read, post again blind (no-cors):
-  // FormSubmit still receives it; we just can't read the answer.
+  // Requests are delivered by Web3Forms to czipfel@zipdriveservices.com (access key is public by design).
+  const FORM_URL = 'https://api.web3forms.com/submit';
+  const W3F_KEY = 'c1859544-2dba-4cd9-aee7-f33ced75b88d';
+  // Sent as a plain form post (no JSON) so the browser skips the CORS pre-check.
   async function sendForm(body){
-    const fd = new URLSearchParams(); Object.entries(body).forEach(([k,v]) => fd.append(k, v == null ? '' : String(v)));
+    const map = {_subject:'subject', _replyto:'replyto'}; const skip = {_template:1, _captcha:1};
+    const fd = new URLSearchParams(); fd.append('access_key', W3F_KEY); fd.append('from_name', 'ZIPDRIVE App');
+    Object.entries(body).forEach(([k,v]) => { if (skip[k] || v == null || v === '') return; fd.append(map[k] || k, String(v)); });
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
     try {
       const r = await fetch(FORM_URL, {method:'POST', headers:{Accept:'application/json'}, body: fd, signal: ctl.signal});
       const j = await r.json().catch(() => ({}));
-      const msg = String(j.message || '').toLowerCase();
-      const ok = r.ok && !(String(j.success) === 'false' && /activat|not.*(active|verified)/.test(msg));
-      return {ok, blind:false, diag:'HTTP ' + r.status + ' · ' + (j.success !== undefined ? 'success=' + j.success + ' · ' : '') + (j.message || '')};
+      const ok = r.ok && j.success !== false;
+      return {ok, diag:'v4 · HTTP ' + r.status + ' · ' + (j.message || '')};
     } catch (err) {
-      if (err && err.name === 'AbortError') return {ok:false, diag:'Timed out after 25 s'};
-      try {
-        await fetch(FORM_URL.replace('/ajax/','/'), {method:'POST', mode:'no-cors', body: fd});
-        return {ok:false, blind:true, diag:'v3 · backup send, unconfirmed (' + ((err && err.message) || err) + ')'};
-      } catch (e2) { return {ok:false, diag:'v3 · both sends failed: ' + ((err && err.message) || err) + ' / ' + ((e2 && e2.message) || e2)}; }
+      return {ok:false, diag: err && err.name === 'AbortError' ? 'v4 · Timed out after 25 s' : 'v4 · Network error: ' + ((err && err.message) || err)};
     } finally { clearTimeout(tm); }
   }
   function openNow(){ const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hour12:false}).formatToParts(new Date());
