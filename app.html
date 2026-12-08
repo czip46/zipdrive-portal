@@ -949,7 +949,7 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
       try {
         await fetch(FORM_URL.replace('/ajax/','/'), {method:'POST', mode:'no-cors', body: fd});
         return {ok:true, blind:true, diag:'sent without confirmation (' + ((err && err.message) || err) + ')'};
-      } catch (e2) { return {ok:false, diag:'Network error: ' + ((e2 && e2.message) || e2)}; }
+      } catch (e2) { return {ok:false, diag:'v3 · both sends failed: ' + ((err && err.message) || err) + ' / ' + ((e2 && e2.message) || e2)}; }
     } finally { clearTimeout(tm); }
   }
   function openNow(){ const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hour12:false}).formatToParts(new Date());
