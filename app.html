@@ -932,6 +932,26 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
   // Requests are delivered by FormSubmit (formsubmit.co) to Curt's inbox. First-ever submission
   // triggers a one-time activation email to that address; until activated, the fallback buttons show.
   const FORM_URL = 'https://formsubmit.co/ajax/czipfel@zipdriveservices.com';
+  // Send as a plain form post (no JSON) so the browser doesn't run a CORS pre-check that FormSubmit
+  // sometimes fails ("Load failed" on iPhone). If the reply can't be read, post again blind (no-cors):
+  // FormSubmit still receives it; we just can't read the answer.
+  async function sendForm(body){
+    const fd = new URLSearchParams(); Object.entries(body).forEach(([k,v]) => fd.append(k, v == null ? '' : String(v)));
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch(FORM_URL, {method:'POST', headers:{Accept:'application/json'}, body: fd, signal: ctl.signal});
+      const j = await r.json().catch(() => ({}));
+      const msg = String(j.message || '').toLowerCase();
+      const ok = r.ok && !(String(j.success) === 'false' && /activat|not.*(active|verified)/.test(msg));
+      return {ok, blind:false, diag:'HTTP ' + r.status + ' · ' + (j.success !== undefined ? 'success=' + j.success + ' · ' : '') + (j.message || '')};
+    } catch (err) {
+      if (err && err.name === 'AbortError') return {ok:false, diag:'Timed out after 25 s'};
+      try {
+        await fetch(FORM_URL.replace('/ajax/','/'), {method:'POST', mode:'no-cors', body: fd});
+        return {ok:true, blind:true, diag:'sent without confirmation (' + ((err && err.message) || err) + ')'};
+      } catch (e2) { return {ok:false, diag:'Network error: ' + ((e2 && e2.message) || e2)}; }
+    } finally { clearTimeout(tm); }
+  }
   function openNow(){ const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',hour12:false}).formatToParts(new Date());
     const d=p.find(x=>x.type==='weekday').value, h=parseInt(p.find(x=>x.type==='hour').value,10)%24;
     return (!['Sat','Sun'].includes(d)&&h>=8&&h<18)||(d==='Sat'&&h>=9&&h<12) }
@@ -967,18 +987,9 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
     $('#mailReq').href = 'mailto:czipfel@zipdriveservices.com?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(lines);
     const btn=$('#sendBtn'); btn.disabled=true; btn.textContent='Sending…';
     let ok=false;
-    try{
-      const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),25000);
-      const body={_subject:subj,_template:'box',_captcha:'false',Service:svc,Company:biz?v('company'):'',Name:v('name'),Phone:v('ph'),Email:v('em'),Request:lines};
-      if(v('em')) body._replyto=v('em');
-      const r=await fetch(FORM_URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:ctl.signal});
-      clearTimeout(tm);
-      const j=await r.json().catch(()=>({}));
-      // FormSubmit sometimes answers 200 with an odd body even though the email went out.
-      // Treat any 200 as delivered unless it explicitly says the form isn't active.
-      const msg=String(j.message||'').toLowerCase();
-      ok = r.ok && !(String(j.success)==='false' && /activat|not.*(active|verified)/.test(msg));
-    }catch(err){ ok=false }
+    const body={_subject:subj,_template:'box',_captcha:'false',Service:svc,Company:biz?v('company'):'',Name:v('name'),Phone:v('ph'),Email:v('em'),Request:lines};
+    if(v('em')) body._replyto=v('em');
+    ok=(await sendForm(body)).ok;
     btn.disabled=false; btn.textContent='Send request';
     const out=$('#out'); out.classList.toggle('ok',ok);
     clearTimeout(tt); $('#toast').classList.remove('show');
@@ -1068,17 +1079,9 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
       $('#gcSms').href = 'sms:+18559476446?&body=' + encodeURIComponent(lines);
       const btn = $('#gcSend'); btn.disabled = true; btn.textContent = 'Sending…';
       let ok = false, diag = '';
-      try {
-        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
-        const body = {_subject: 'Gift card request: ' + money(a) + ' for ' + v('gcToName') + ' from ' + v('gcBuyer'), _template:'box', _captcha:'false', Request: lines};
-        if (v('gcBuyerEm')) body._replyto = v('gcBuyerEm');
-        const r = await fetch(FORM_URL, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify(body), signal: ctl.signal});
-        clearTimeout(tm);
-        const j = await r.json().catch(() => ({}));
-        const msg = String(j.message || '').toLowerCase();
-        ok = r.ok && !(String(j.success) === 'false' && /activat|not.*(active|verified)/.test(msg));
-        diag = 'HTTP ' + r.status + ' · ' + (j.success !== undefined ? 'success=' + j.success + ' · ' : '') + (j.message || '');
-      } catch (err) { ok = false; diag = (err && err.name === 'AbortError') ? 'Timed out after 25 s' : 'Network error: ' + ((err && err.message) || err); }
+      const body = {_subject: 'Gift card request: ' + money(a) + ' for ' + v('gcToName') + ' from ' + v('gcBuyer'), _template:'box', _captcha:'false', Request: lines};
+      if (v('gcBuyerEm')) body._replyto = v('gcBuyerEm');
+      const res = await sendForm(body); ok = res.ok; diag = res.diag;
       $('#gcDiag').textContent = 'Details: ' + diag; $('#gcDiag').hidden = ok;
       btn.disabled = false; render();
       $('#gcOut').classList.toggle('ok', ok);
