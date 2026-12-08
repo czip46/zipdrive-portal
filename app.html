@@ -687,6 +687,7 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
       <span class="eyebrow" id="gcOutEyebrow">Request sent</span>
       <h3 id="gcOutTitle">Got it. We'll text you a payment link.</h3>
       <p class="lead" id="gcOutLead"></p>
+      <p id="gcDiag" hidden style="font-size:11px;opacity:.55;margin:-6px 0 12px;word-break:break-word"></p>
       <div id="gcPay" style="margin:0 0 14px">
         <a class="btn btn-gold btn-block" id="gcVenmo" href="https://www.venmo.com/u/zipdriveservices" target="_blank" rel="noopener">Pay now with Venmo · <span id="gcPayAmt">$170</span></a>
         <p class="note" style="margin-top:8px">Venmo: <b style="color:var(--text)">@zipdriveservices</b>. Put <b style="color:var(--text)" id="gcPayNote">Gift card for …</b> in the note. Prefer a card or bank payment? We'll text you a QuickBooks payment link instead.</p>
@@ -1066,7 +1067,7 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
       $('#gcPayNote').textContent = 'Gift card for ' + v('gcToName') + ' from ' + v('gcBuyer');
       $('#gcSms').href = 'sms:+18559476446?&body=' + encodeURIComponent(lines);
       const btn = $('#gcSend'); btn.disabled = true; btn.textContent = 'Sending…';
-      let ok = false;
+      let ok = false, diag = '';
       try {
         const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
         const body = {_subject: 'Gift card request: ' + money(a) + ' for ' + v('gcToName') + ' from ' + v('gcBuyer'), _template:'box', _captcha:'false', Request: lines};
@@ -1076,7 +1077,9 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
         const j = await r.json().catch(() => ({}));
         const msg = String(j.message || '').toLowerCase();
         ok = r.ok && !(String(j.success) === 'false' && /activat|not.*(active|verified)/.test(msg));
-      } catch (err) { ok = false; }
+        diag = 'HTTP ' + r.status + ' · ' + (j.success !== undefined ? 'success=' + j.success + ' · ' : '') + (j.message || '');
+      } catch (err) { ok = false; diag = (err && err.name === 'AbortError') ? 'Timed out after 25 s' : 'Network error: ' + ((err && err.message) || err); }
+      $('#gcDiag').textContent = 'Details: ' + diag; $('#gcDiag').hidden = ok;
       btn.disabled = false; render();
       $('#gcOut').classList.toggle('ok', ok);
       $('#gcAlt').hidden = ok;
