@@ -1071,6 +1071,8 @@ input::placeholder,textarea::placeholder{color:#6f6880;font-style:italic;opacity
       $('#gcOutText').textContent = lines;
       $('#gcPayAmt').textContent = money(a);
       $('#gcPayNote').textContent = 'Gift card for ' + v('gcToName') + ' from ' + v('gcBuyer');
+      // Opens Venmo with the amount and note already filled in (buyer just confirms)
+      $('#gcVenmo').href = 'https://venmo.com/zipdriveservices?txn=pay&amount=' + Number(a).toFixed(2) + '&note=' + encodeURIComponent('ZIPDRIVE Services gift card for ' + v('gcToName') + ' from ' + v('gcBuyer'));
       $('#gcSms').href = 'sms:+18559476446?&body=' + encodeURIComponent(lines);
       const btn = $('#gcSend'); btn.disabled = true; btn.textContent = 'Sending…';
       let ok = false, diag = '';
