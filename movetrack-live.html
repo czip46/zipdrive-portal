@@ -446,6 +446,7 @@ function renderJobCard(job, isActive) {
         <button class="job-btn job-btn-gold" onclick="copyText('${url}')">📋 Client Link</button>
         <button class="job-btn job-btn-ghost" onclick="copyText('${driverUrl}')">🚗 Driver Link</button>
         ${isActive ? `<button class="job-btn job-btn-ghost" onclick="endJob('${job.job_id}')">✓ End</button>` : ''}
+        ${job.status === 'pending' ? `<button class="job-btn job-btn-ghost" onclick="cancelJob('${job.job_id}', this)">✕ Cancel</button>` : ''}
       </div>
     </div>`;
 }
@@ -453,6 +454,20 @@ function renderJobCard(job, isActive) {
 async function endJob(jobId) {
   await patchJob(`job_id=eq.${encodeURIComponent(jobId)}`, {status:'completed'}, {delivered_at: new Date().toISOString()});
   showToast('Move completed');
+  loadDashboard();
+  loadAllJobs();
+}
+
+// Two taps to cancel a pending move, so one stray tap can't cancel a real job
+async function cancelJob(jobId, btn) {
+  if (btn && !btn.dataset.armed) {
+    btn.dataset.armed = '1';
+    btn.textContent = 'Tap again to cancel';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = '✕ Cancel'; } }, 4000);
+    return;
+  }
+  const r = await patchJob(`job_id=eq.${encodeURIComponent(jobId)}&status=eq.pending`, {status:'cancelled'});
+  showToast(r && r.ok ? 'Move cancelled' : 'Could not cancel. Try again.');
   loadDashboard();
   loadAllJobs();
 }
@@ -638,6 +653,8 @@ function renderDriverView() {
           <div class="map-placeholder"><div class="map-icon">📡</div>Waiting for GPS...</div>
         </div>
         <button class="btn btn-red" onclick="stopMove()">🏁 End Move</button>
+      ` : currentJob.status === 'cancelled' ? `
+        <div class="empty"><div class="empty-icon">✕</div>This move was cancelled.<br>Check with dispatch.</div>
       ` : `
         <button class="btn btn-green" onclick="startMove()" id="start-btn">🚗 Start Move</button>
         <p style="text-align:center;font-size:12px;color:var(--fg-muted)">Tap to begin sharing your location</p>
@@ -751,6 +768,7 @@ async function renderClientView() {
 
   const isActive = job.status === 'active';
   const isCompleted = job.status === 'completed';
+  const isCancelled = job.status === 'cancelled';
   if (isActive) await ensureDest(job, `share_token=eq.${encodeURIComponent(trackToken)}`);
   const eta = etaFor(job);
 
@@ -761,6 +779,13 @@ async function renderClientView() {
           <div class="tile-left">
             <div class="tile-title" style="color:var(--green)">✅ Delivered</div>
             <div class="tile-sub">Your vehicle was delivered${job.delivered_at ? ' at ' + clock(job.delivered_at) : ''}</div>
+          </div>
+        </div>` : ''}
+      ${isCancelled ? `
+        <div class="tile">
+          <div class="tile-left">
+            <div class="tile-title">This move was cancelled</div>
+            <div class="tile-sub">Questions? Call ZIPDRIVE at 855-ZIP-OHIO.</div>
           </div>
         </div>` : ''}
       <div class="route-card">
@@ -775,8 +800,8 @@ async function renderClientView() {
           <div class="driver-role">ZIPDRIVE · Insured Driver</div>
         </div>
         <div class="eta-block">
-          <div class="eta-num">${isActive ? '🟢' : (isCompleted ? '✅' : '⏳')}</div>
-          <div class="eta-lbl">${isActive ? 'En Route' : (isCompleted ? 'Done' : 'Pending')}</div>
+          <div class="eta-num">${isActive ? '🟢' : (isCompleted ? '✅' : (isCancelled ? '✕' : '⏳'))}</div>
+          <div class="eta-lbl">${isActive ? 'En Route' : (isCompleted ? 'Done' : (isCancelled ? 'Cancelled' : 'Pending'))}</div>
         </div>
       </div>
       ${(job.picked_up_at || eta) && !isCompleted ? `
