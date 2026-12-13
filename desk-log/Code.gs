@@ -11,8 +11,8 @@
  * The team key lives in Script Properties, never in this code.
  */
 
-var SUPABASE_URL = 'https://gmpzlpgxjwboezvubaka.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_AouNjb7B75WhEQD21HwQig_CfwTWJoQ'; // same public key MoveTrack Live uses
+var SUPABASE_URL = 'https://mdbswvpvehfuzfzgcqao.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_5MADbKLm6OKfHGn0AQOCfg_xpeZn4UN'; // same public key MoveTrack Live uses
 
 var VCR_COLUMNS = ['reportId', 'submitted', 'driver', 'jobType', 'client', 'pickup', 'delivery',
   'year', 'make', 'model', 'color', 'plate', 'vin', 'milesIn', 'milesOut', 'milesDriven',
