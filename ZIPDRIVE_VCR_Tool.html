@@ -556,6 +556,7 @@ canvas#sigPad {
   <div class="complete-title">Report Complete</div>
   <div class="complete-sub" id="completeVehicle"></div>
   <div class="complete-id" id="completeId"></div>
+  <div id="deskStatus" style="font-size:12px;color:#9B8EC0;margin:-4px 0 14px;text-align:center;min-height:16px;"></div>
 
   <!-- Send options -->
   <div style="width:100%;max-width:360px;margin-bottom:20px;">
@@ -803,8 +804,9 @@ function submitReport() {
 
   var sc = document.getElementById('completeScreen');
   document.getElementById('completeVehicle').textContent = year + ' ' + make + ' ' + model + ' — ' + client;
-  document.getElementById('completeId').textContent = 'Report ' + genReportId() + ' saved';
+  document.getElementById('completeId').textContent = 'Report ' + document.getElementById('reportNum').textContent + ' saved';
   sc.classList.add('show');
+  deskLogSend(collectDeskReport());
 }
 
 function startNew() {
@@ -1052,6 +1054,85 @@ function clearAll() {
   clearSig();
   document.getElementById('mileDiff').textContent = '+0 mi';
 }
+
+// ── DESK LOG SYNC ──────────────────────────────────────────────────────────
+// Sends a text summary of each report (no photos) to ZIPDRIVE's private
+// Desk Log sheet. The web address and team key are set once per phone with a
+// setup link (…/ZIPDRIVE_VCR_Tool.html#desklog=URL&key=KEY) and stored only
+// on this phone. Reports that can't be sent wait here and retry later.
+var DESK_CFG = 'zd_desklog_cfg', DESK_Q = 'zd_desklog_queue';
+function deskGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+function deskSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+(function deskSetupFromLink() {
+  var h = location.hash || '';
+  if (h.indexOf('desklog=') < 0) return;
+  var q = new URLSearchParams(h.slice(1));
+  var url = q.get('desklog') || '', key = q.get('key') || '';
+  if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) && key) {
+    deskSet(DESK_CFG, { url: url, key: key });
+    alert('Desk Log is set up on this phone. Submitted reports will now be saved to ZIPDRIVE\'s records.');
+  } else {
+    alert('That Desk Log setup link is not valid. Ask Curt for a new one.');
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+function collectDeskReport() {
+  var v = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
+  var flags = [];
+  extPanels.forEach(function (panel, i) {
+    var st = document.getElementById('extBody_' + i + '_status'), nt = document.getElementById('extBody_' + i + '_note');
+    if (st && st.value !== 'ok') flags.push('Ext ' + panel + ': ' + st.value + (nt && nt.value ? ' (' + nt.value + ')' : ''));
+  });
+  intItems.forEach(function (item, i) {
+    var st = document.getElementById('intBody_' + i + '_status'), nt = document.getElementById('intBody_' + i + '_note');
+    if (st && st.value !== 'ok') flags.push('Int ' + item + ': ' + st.value + (nt && nt.value ? ' (' + nt.value + ')' : ''));
+  });
+  var mIn = parseInt(v('mileIn')) || 0, mOut = parseInt(v('mileOut')) || 0;
+  return {
+    reportId: document.getElementById('reportNum').textContent,
+    submitted: new Date().toISOString(),
+    driver: v('driverName'), jobType: v('jobType'), client: v('clientName'),
+    pickup: v('pickupLoc'), delivery: v('delivLoc'),
+    year: v('vYear'), make: v('vMake'), model: v('vModel'), color: v('vColor'),
+    plate: v('vPlate'), vin: v('vVIN'),
+    milesIn: v('mileIn'), milesOut: v('mileOut'), milesDriven: (mIn && mOut) ? (mOut - mIn) : '',
+    pickupTime: v('pickupTime'), returnTime: v('returnTime'),
+    flags: flags.length ? flags.join('; ') : 'No damage noted',
+    notes: v('driverNotes')
+  };
+}
+function deskStatus(msg) { var el = document.getElementById('deskStatus'); if (el) el.textContent = msg; }
+function deskPost(cfg, report) {
+  return fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: cfg.key, report: report }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error || 'failed'); return j; });
+}
+function deskFlush() {
+  var cfg = deskGet(DESK_CFG, null), q = deskGet(DESK_Q, []);
+  if (!cfg || !q.length) return Promise.resolve(q.length);
+  var next = q[0];
+  return deskPost(cfg, next).then(function () {
+    deskSet(DESK_Q, deskGet(DESK_Q, []).filter(function (r) { return r.reportId !== next.reportId || r.submitted !== next.submitted; }));
+    return deskFlush();
+  }, function (err) {
+    if (err && err.message === 'bad_key') deskStatus('Desk Log key was not accepted. Ask Curt for a new setup link.');
+    return deskGet(DESK_Q, []).length;
+  });
+}
+function deskLogSend(report) {
+  var cfg = deskGet(DESK_CFG, null);
+  if (!cfg) { deskStatus(''); return; }
+  var q = deskGet(DESK_Q, []); q.push(report); deskSet(DESK_Q, q);
+  deskStatus('Saving to ZIPDRIVE records…');
+  deskFlush().then(function (left) {
+    if (!left) deskStatus('✓ Saved to ZIPDRIVE records');
+    else if (document.getElementById('deskStatus').textContent.indexOf('key') < 0)
+      deskStatus('No signal? ' + left + ' report' + (left === 1 ? '' : 's') + ' will be sent next time the app opens.');
+  });
+}
+window.addEventListener('load', function () { setTimeout(deskFlush, 1500); });
+window.addEventListener('online', deskFlush);
 </script>
 </body>
 </html>
