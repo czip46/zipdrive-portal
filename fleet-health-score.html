@@ -130,9 +130,9 @@ function result(){
     ['At risk','var(--red)','Your fleet is likely costing far more than it should, and exposing you to avoidable risk.'];
   const weak=[...pts].sort((a,b)=>a.p-b.p).filter(a=>a.p<10).slice(0,3);
   let rec;
-  if(score>=70) rec={k:'Recommended next step',h:'Fleet-in-a-Box Kit, $99',p:'Cost per mile, a replacement plan, maintenance tracking, a buy vs. lease calculator, a ready-to-use driver policy and a condition report. Close your gaps yourself in about an hour.'};
-  else if(score>=50) rec={k:'Recommended next step',h:'Kit + Strategy Call, $349',p:'Get the full toolkit plus a 45-minute call reviewing your fleet together. You leave with a replacement plan and three clear actions for the next 90 days.'};
-  else if(big) rec={k:'Recommended next step',h:'Fleet-in-a-Box Managed',p:'We track your fleet, plan replacements, keep maintenance on schedule and handle service runs after hours. $250 per month plus $30 per vehicle.'};
+  if(score>=70) rec={k:'Recommended next step',h:'Fleet-in-a-Box Self-Managed, $99',p:'Cost per mile, a replacement plan, maintenance tracking, a buy vs. lease calculator, a ready-to-use driver policy and a condition report. Close your gaps yourself in about an hour.'};
+  else if(score>=50) rec={k:'Recommended next step',h:'Self-Managed Plus, $199/month',p:'Get the full toolkit plus a monthly check-in call, a monthly maintenance check and a quarterly review of your replacement plan. You run your fleet; we keep you on track.'};
+  else if(big) rec={k:'Recommended next step',h:'ZIPDRIVE-Managed, from $499/month',p:'We run your fleet for you: cost tracking, replacement planning and maintenance scheduling. Our drivers can move vehicles to and from service, after hours if you need, at our standard move rates.'};
   else rec={k:'Recommended next step',h:'Fleet Health Audit, $1,500',p:'A hands-on review of your costs, replacement timing, maintenance and policy, with a written plan to fix the biggest problems first.'};
   const C=2*Math.PI*52, off=C*(1-score/100);
   const cats={};pts.forEach(a=>{(cats[a.x.cat]??=[]).push(a.p)});
